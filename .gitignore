@@ -1,0 +1,24 @@
+# dependencies
+node_modules/
+
+# pnpm local store
+.pnpm-store/
+
+# logs and OS noise
+*.log
+.DS_Store
+Thumbs.db
+
+# local-only experiments and probe artifacts
+/_probe/
+/_review/
+/_tests/
+/.probe/
+/.dsh-probe/
+/dsh-verify-writes/
+/dsh-llm-retry-fresh/
+/sandbox-whitelist.diff
+/-
+
+# test artifacts
+**/test/.audit-*/

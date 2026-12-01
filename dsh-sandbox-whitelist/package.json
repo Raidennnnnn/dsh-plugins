@@ -1,0 +1,60 @@
+{
+  "name": "dsh-sandbox-whitelist",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Auto-approves danger-full-access sandbox escalations for commands matching a user-managed whitelist.",
+  "license": "MIT",
+  "author": "raidennnnnn",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Raidennnnnn/dsh-plugins.git",
+    "directory": "dsh-sandbox-whitelist"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "sandbox",
+    "whitelist",
+    "approval"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "SECURITY.md"
+  ],
+  "scripts": {
+    "test": "node test/whitelist.test.mjs",
+    "pack:check": "pnpm pack --dry-run"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-approval",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}

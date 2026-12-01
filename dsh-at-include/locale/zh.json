@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "@file 包含隐藏路径",
+    "description": "替换默认的文件引用提供者，让 @ 补全能列出以点开头的路径，例如 .cursor/rules。"
+  }
+}

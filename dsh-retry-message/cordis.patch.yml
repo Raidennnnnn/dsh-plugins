@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-retry-message
+      name: '@local/dsh-retry-message'

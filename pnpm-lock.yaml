@@ -1,0 +1,17 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .: {}
+
+  dsh-at-include: {}
+
+  dsh-live-tps: {}
+
+  dsh-retry-message: {}
+
+  dsh-sandbox-whitelist: {}

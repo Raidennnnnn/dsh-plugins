@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Sandbox escalation whitelist",
+    "description": "Adds a manual rule form to sandbox escalation approvals and auto-approves matching danger-full-access commands; everything else still asks."
+  }
+}

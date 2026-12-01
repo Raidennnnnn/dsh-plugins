@@ -1,0 +1,46 @@
+{
+  "name": "@local/dsh-retry-message",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Rerun or edit-and-rerun any of your own messages in a fresh branch.",
+  "license": "MIT",
+  "author": "raidennnnnn",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Raidennnnnn/dsh-plugins.git",
+    "directory": "dsh-retry-message"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "scripts": {
+    "pack:check": "pnpm pack --dry-run"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-chat"
+      ]
+    }
+  }
+}

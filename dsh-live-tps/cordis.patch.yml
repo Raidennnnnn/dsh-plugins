@@ -1,0 +1,5 @@
+# Insert the live-TPS composer entry. The package is Client-only: its Host
+# half is a no-op row that publishes the browser module to the module graph.
+- insert:
+    - id: live-tps
+      name: '@local/dsh-live-tps'

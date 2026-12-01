@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Rerun a message",
+    "description": "Adds rerun and edit-and-rerun buttons to each of your own messages. Rerun repeats the message unchanged in a fresh branch; edit and rerun loads its text into the composer of a fresh branch so you can change it first. The original conversation is never modified.",
+    "detail": "docs/DETAIL.md"
+  }
+}

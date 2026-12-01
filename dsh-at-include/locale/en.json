@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "@file Includes Hidden Paths",
+    "description": "Replaces the Host file-reference provider so @ completion also lists dot-prefixed paths such as .cursor/rules."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Live TPS",
+    "description": "Shows the output speed of the step streaming right now below the composer, over a 2 s window, next to the whole-session average."
+  }
+}

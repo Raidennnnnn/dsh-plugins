@@ -1,0 +1,8 @@
+# Replace the shipped file-reference provider so `@` lists dot-prefixed
+# paths too (for example `.cursor/rules/r-review.mdc` for `r-review.mdc`).
+- id: file-reference-local
+  disabled: true
+
+- insert:
+    - id: at-include-file-reference
+      name: '@local/dsh-at-include'

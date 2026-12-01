@@ -1,0 +1,8 @@
+# Host-only bundle: insert the whitelist plugin with no rules. Rules are added
+# through the profile patch layer (see README), not by editing this file.
+- insert:
+    - id: sandbox-whitelist
+      name: 'dsh-sandbox-whitelist'
+      config:
+        enabled: true
+        rules: []
