@@ -13,8 +13,8 @@
  *   is inactive and is reported as blocked;
  * - an audit write failure degrades the decision to `next()`.
  *
- * With an empty rule list `apply()` returns before registering anything, so an
- * unconfigured installation behaves like the plugin is absent.
+ * With an empty rule list no rule can match, but the proposal tool and the
+ * approval observers are still registered so the model can propose a rule.
  */
 
 import { appendFile, mkdir } from 'node:fs/promises'
@@ -338,10 +338,10 @@ function recordProposal(proposals, agentId, command, proposal, now) {
 }
 
 /**
- * Append a visible, language-neutral command line to the approval's
- * presentation copy. The audit `reason` is untouched; this only gives the
- * card UI (and the built-in fallback card) the exact command and, when present,
- * the model's proposed rule.
+ * Append the visible command and the model's proposed rule to the approval's
+ * presentation copy. This runs only when a validated proposal exists; without
+ * one the presentation is left untouched so the built-in approval card is used.
+ * The audit `reason` is never changed.
  * @param {object} request
  * @param {object} snapshot
  * @param {object | undefined} proposal
@@ -349,15 +349,13 @@ function recordProposal(proposals, agentId, command, proposal, now) {
  */
 export function appendCommandToDisplayReason(request, snapshot, proposal) {
   if (request === null || typeof request !== 'object') return false
+  if (proposal === null || typeof proposal !== 'object') return false
   const command = snapshot.command.replace(/\s+/g, ' ').slice(0, 2000)
-  const proposed = proposal !== null && typeof proposal === 'object'
-    ? `\n\nProposed rule: ${JSON.stringify({
-      type: proposal.type,
-      pattern: proposal.pattern,
-      description: proposal.description ?? '',
-    })}`
-    : ''
-  const suffix = `\n\nCommand: ${command}${proposed}`
+  const suffix = `\n\nCommand: ${command}\n\nProposed rule: ${JSON.stringify({
+    type: proposal.type,
+    pattern: proposal.pattern,
+    description: proposal.description ?? '',
+  })}`
   const source = request.displayReason
   const next = {}
   if (source !== null && typeof source === 'object') {
@@ -494,7 +492,7 @@ export function parseAddPayload(rawInput) {
 function registerProposalTool(ctx, proposals, state) {
   ctx.tools.register({
     name: 'sandbox_whitelist_propose',
-    description: 'Propose a persistent sandbox whitelist rule before requesting danger-full-access for a command that will need to be repeated. The Host validates the rule against the exact command; the user still has to approve saving it in the approval card. Do not propose blanket rules or bare environment assignments.',
+    description: 'Propose a persistent sandbox whitelist rule before requesting danger-full-access for a command that will need to be repeated. Call it only when a persistent rule is worth keeping; for a one-off command, do not call it and the built-in approval card is used. The Host validates the rule against the exact command; the user still has to approve saving it in the approval card. Do not propose blanket rules or bare environment assignments.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -644,8 +642,8 @@ export function apply(ctx, config = {}) {
   }, { prepend: true, global: true })
 
   // Claim only the matching escalation request; every other request falls
-  // through to the normal UI answerer. A miss still augments the presentation
-  // copy with the command so the card can prefill its pattern field.
+  // through to the normal UI answerer. A miss augments the presentation copy
+  // only when the model proposed a rule; otherwise the built-in card is used.
   ctx.on('approval/request', async (request, next) => {
     const callId = request.callId === undefined ? undefined : String(request.callId)
     if (callId === undefined) return next()
@@ -664,7 +662,7 @@ export function apply(ctx, config = {}) {
     const proposal = peekProposal(proposals, snapshot.agentId, snapshot.command, Date.now())
     const matchedRuleIds = matchCommand(snapshot.command, state.rules)
     if (matchedRuleIds.length === 0) {
-      appendCommandToDisplayReason(request, snapshot, proposal)
+      if (proposal !== undefined) appendCommandToDisplayReason(request, snapshot, proposal)
       return next()
     }
 
@@ -674,7 +672,7 @@ export function apply(ctx, config = {}) {
     } catch (error) {
       lastAuditError = error instanceof Error ? error.message : String(error)
       ctx.logger.error(`sandbox-whitelist: audit write failed for ${callId}; asking the user instead: ${lastAuditError}`)
-      appendCommandToDisplayReason(request, snapshot, proposal)
+      if (proposal !== undefined) appendCommandToDisplayReason(request, snapshot, proposal)
       return next()
     }
 
@@ -697,7 +695,7 @@ export function apply(ctx, config = {}) {
       systemPrompt.section({
         name: 'sandbox-whitelist:proposal',
         order: (typeof base === 'number' ? base : 100) + 1,
-        text: 'When a command will need danger-full-access repeatedly, call sandbox_whitelist_propose with the exact command and the narrowest matching rule before the pwsh call. The approval card will prefill it; the user still decides whether to save it. Do not propose blanket rules or bare environment assignments.',
+        text: 'When a command will need danger-full-access repeatedly and a persistent rule is worth keeping, call sandbox_whitelist_propose with the exact command and the narrowest matching rule before the pwsh call. For a one-off command, do not propose: the built-in approval card is used. The user still decides whether to save a proposal. Do not propose blanket rules or bare environment assignments.',
       })
     } catch (error) {
       ctx.logger.warn(`sandbox-whitelist: could not add proposal guidance: ${String(error)}`)

@@ -26,6 +26,8 @@ and a coordinated disclosure before publishing details.
 - The model can propose a rule (`sandbox_whitelist_propose`) but cannot save or
   execute it. A proposal is held in memory for 10 minutes and only prefills the
   user's approval card.
+- The plugin never derives a rule from the command text. Without a validated
+  proposal it leaves the approval untouched and the built-in DSH card is used.
 - The plugin answers only approvals shaped like
   `escalate sandbox to danger-full-access:` for `pwsh`/`bash`, with a
   remembered `callId`, and a matching tool, agent, and reason. Everything else

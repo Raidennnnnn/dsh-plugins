@@ -18,10 +18,9 @@ window.__ModuleLoader__.load({
       prefix: 'Prefix',
       regex: 'Regular expression',
       pattern: 'Pattern',
-      patternHint: 'e.g. git commit',
+      patternHint: 'Narrow prefix or anchored regex',
       description: 'Description (optional)',
       descriptionHint: 'Why is this command allowed?',
-      envHint: 'This command starts with an environment assignment. Use a regular expression, or set the variable separately and whitelist the actual command.',
       proposalHint: 'Prefilled from the model’s proposed rule; edit it before saving.',
       reject: 'Reject',
       allowOnce: 'Allow once',
@@ -40,10 +39,9 @@ window.__ModuleLoader__.load({
       prefix: '前缀',
       regex: '正则',
       pattern: '匹配模式',
-      patternHint: '例如 git commit',
+      patternHint: '尽量窄的前缀或锚定正则',
       description: '说明（可选）',
       descriptionHint: '为什么允许这条命令？',
-      envHint: '这条命令以环境变量赋值开头。请改用正则，或把变量设置拆出去后再对实际命令加白名单。',
       proposalHint: '已按模型建议的规则预填；保存前可以修改。',
       reject: '拒绝',
       allowOnce: '仅本次允许',
@@ -228,24 +226,6 @@ window.__ModuleLoader__.load({
       return undefined
     }
 
-    function startsWithAssignment(command) {
-      return /^\s*\$env:[A-Za-z_][A-Za-z0-9_]*\s*=/i.test(command)
-        || /^\s*[A-Za-z_][A-Za-z0-9_]*=/.test(command)
-    }
-
-    function suggestPrefix(command) {
-      if (startsWithAssignment(command)) return ''
-      const tokens = command.trim().split(/\s+/).filter(Boolean)
-      if (tokens.length === 0) return ''
-      const [first, second] = tokens
-      if (first === 'git') return tokens.slice(0, 2).join(' ')
-      if ((first === 'pnpm' || first === 'npm' || first === 'yarn')
-        && (second === 'run' || second === 'exec' || second === 'dlx')) {
-        return tokens.slice(0, 3).join(' ')
-      }
-      return tokens.slice(0, 2).join(' ')
-    }
-
     function isWhitelistApproval(pendingInteraction) {
       return pendingInteraction !== null
         && typeof pendingInteraction === 'object'
@@ -254,24 +234,23 @@ window.__ModuleLoader__.load({
         && (pendingInteraction.toolName === 'pwsh' || pendingInteraction.toolName === 'bash')
         && typeof pendingInteraction.reason === 'string'
         && pendingInteraction.reason.startsWith('escalate sandbox to danger-full-access:')
+        && proposalOf(pendingInteraction) !== undefined
     }
 
     function Panel(props) {
       const { matched, sessionId, t, addRule, resolveReason, renderFactorySlot } = props
       const command = commandOf(matched)
       const proposal = proposalOf(matched)
-      const envAssignment = startsWithAssignment(command)
-      const [type, setType] = React.useState(() => proposal?.type ?? (envAssignment ? 'regex' : 'prefix'))
-      const [pattern, setPattern] = React.useState(() => proposal?.pattern ?? suggestPrefix(command))
+      const [type, setType] = React.useState(() => proposal?.type ?? 'prefix')
+      const [pattern, setPattern] = React.useState(() => proposal?.pattern ?? '')
       const [description, setDescription] = React.useState(() => proposal?.description ?? '')
       const [busy, setBusy] = React.useState(false)
       const [error, setError] = React.useState(undefined)
 
       React.useEffect(() => {
-        const nextCommand = commandOf(matched)
         const nextProposal = proposalOf(matched)
-        setPattern(nextProposal?.pattern ?? suggestPrefix(nextCommand))
-        setType(nextProposal?.type ?? (startsWithAssignment(nextCommand) ? 'regex' : 'prefix'))
+        setPattern(nextProposal?.pattern ?? '')
+        setType(nextProposal?.type ?? 'prefix')
         setDescription(nextProposal?.description ?? '')
         setError(undefined)
         setBusy(false)
@@ -384,9 +363,7 @@ window.__ModuleLoader__.load({
             style: styles.input,
             onChange: event => setPattern(event.target.value),
           })),
-        proposal !== undefined
-          ? h('div', { style: styles.hint }, t('proposalHint'))
-          : envAssignment ? h('div', { style: styles.hint }, t('envHint')) : null,
+        h('div', { style: styles.hint }, t('proposalHint')),
         h('label', { style: styles.field },
           h('span', { style: styles.label }, t('description')),
           h('input', {

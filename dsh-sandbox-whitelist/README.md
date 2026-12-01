@@ -1,8 +1,10 @@
 # Sandbox escalation whitelist
 
-Host + Client DSH bundle. It adds a manual rule form to a sandbox-escalation
-approval card and auto-approves later `danger-full-access` commands that match
-an active rule.
+Host + Client DSH bundle. When the model proposes a rule for a command, the
+plugin shows a prefilled approval card and can save that rule; later
+`danger-full-access` commands that match an active rule are auto-approved. When
+the model does not propose a rule, the built-in DSH approval card is used
+unchanged.
 
 It does **not** change the session preset, does not grant a standing
 permission, and ships with **no rules**.
@@ -23,15 +25,15 @@ For a `pwsh` / `bash` call that asks for `danger-full-access`:
 4. every non-`pwsh`/`bash` or non-`danger-full-access` approval keeps the
    built-in card.
 
-The Client registration takes priority over the built-in tool-approval card only
-for this narrow request shape. It does not replace approvals for other tools.
+The Client registration takes over only for this narrow request shape and only
+when the model proposed a rule for the exact command. Every other approval,
+including escalations without a proposal, keeps the built-in card.
 
 ## Empty whitelist
 
-With no rules, nothing is auto-approved. The approval card still offers the form
-so the first rule can be added from the card. This is intentionally a small
-behavior change from a completely absent plugin: the card gains a form, but the
-decision remains `ask` until the user saves a rule. The package's shipped
+With no rules, nothing is auto-approved. An escalation without a model proposal
+uses the built-in DSH approval card unchanged. The plugin card appears only when
+the model has proposed a rule for that exact command. The package's shipped
 `config.rules` is still `[]`.
 
 ## Install / enable / disable
@@ -65,20 +67,22 @@ next escalation uses the built-in prompt.
 
 ## Approval-card UI
 
-The card shows:
+The plugin card is shown only when the model proposed a rule for the exact
+command. It shows:
 
-- the approval reason and the exact command (the Host appends a
-  `Command: ...` line to the presentation copy; the audit reason is unchanged);
+- the approval reason, the exact command, and the proposed rule (the Host
+  appends `Command: ...` and `Proposed rule: ...` to the presentation copy only
+  when a proposal exists; the audit reason is unchanged);
 - **Match type**: `Prefix` or `Regular expression` (a custom segmented control
   rather than a native select, so the dark theme does not leave a light
   dropdown);
-- **Pattern**, prefilled with a conservative prefix suggestion such as
-  `git commit` or `pnpm test`; fully editable. For a command that starts with an
-  environment assignment (`$env:NAME = ...` or `NAME=value ...`), the pattern is
-  left empty, the type switches to `Regular expression`, and the card explains
-  that a prefix cannot safely identify the command;
-- **Description** (optional), stored with the rule and shown by the status tool;
+- **Pattern** and **Description**, taken from the model's proposal and fully
+  editable. There is no heuristic suggestion: the plugin never derives a rule
+  from the command text;
 - **Reject**, **Allow once**, and **Add rule & allow**.
+
+Without a proposal the plugin leaves the request untouched and DSH's built-in
+approval card is used.
 
 `Add rule & allow`:
 
@@ -95,8 +99,8 @@ The add command is a user action; there is no model-facing add tool.
 
 ## Model-proposed rules
 
-The model can propose the rule instead of relying on the card's heuristic. It
-calls the read-only tool:
+The model proposes the rule; the plugin never guesses one. It calls the
+read-only tool:
 
 ```text
 sandbox_whitelist_propose
@@ -118,8 +122,8 @@ The proposal is held in memory for 10 minutes, keyed by agent and exact command.
 When the model then requests `danger-full-access`, the approval card is prefilled
 with the proposed type/pattern/description. The user can edit it before clicking
 **Add rule & allow**; only that click persists the rule. If the proposal is
-missing, rejected, or expired, the card falls back to the empty form plus the
-environment-assignment hint.
+missing, rejected, or expired, the plugin leaves the approval untouched and the
+built-in DSH card is used.
 
 The tool is guidance, not authority: it cannot grant a persistent permission,
 and no code path saves a model proposal without the user's click.
@@ -178,7 +182,7 @@ shows the reason, and the Host logs a warning when the rule is loaded.
 When at least one rule (or a config error) exists, the read-only tool
 `sandbox_whitelist_status` lists every rule as `ACTIVE`, `DISABLED`, or
 `⛔ BLOCKED`, plus the audit path. With no rules the status tool is not
-registered; the card UI is still available.
+registered; the plugin card still appears when the model proposes a rule.
 
 ## Audit
 
@@ -209,21 +213,23 @@ vulnerability.
 
 ## Verification
 
-1. Install with no rules; confirm an escalation shows the plugin card and no
-   rule is auto-approved.
-2. Add a rule from the card (or hand-edit the profile patch).
+1. Install with no rules; confirm an escalation without a model proposal shows
+   the built-in card and no rule is auto-approved.
+2. Have the model propose a rule for a command (or hand-edit the profile patch);
+   the next matching escalation shows the prefilled plugin card.
 3. A later matching `danger-full-access` call should execute with no card and
    append an audit row with `matchedRuleIds`.
-4. A non-matching command should still show the card; the audit must not gain a
-   row for it.
+4. A command without a proposal shows the built-in card; the audit must not gain
+   a row for it.
 5. Try `.*`; the save must be refused and a hand-written dangerous rule must be
    reported as `⛔ BLOCKED`.
 6. Disable the row; the next escalation uses the built-in card.
 
 ## Limits
 
-- No separate settings page; rules can be added in the card, hand-edited in the
-  profile patch, and inspected with the status tool.
+- No separate settings page; rules can be added from a model-proposed card,
+  hand-edited in the profile patch, and inspected with the status tool. There is
+  no manual form without a proposal.
 - Only `pwsh` / `bash` and only `danger-full-access` are considered.
 - The add action writes one user command record per saved rule; the payload is
   not logged (`recordInput: false`).

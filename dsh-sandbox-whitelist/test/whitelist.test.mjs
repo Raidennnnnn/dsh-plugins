@@ -345,7 +345,7 @@ test('empty config registers approval observers but no status tool and never aut
   })
   assert.equal(outcome, 'unavailable')
   assert.equal(asked, 1)
-  assert.match(request.displayReason.en, /Command: echo not-whitelisted/)
+  assert.equal(request.displayReason, undefined)
 
   const disabled = fakeContext()
   apply(disabled, { enabled: false, rules: [{ id: 'x', type: 'prefix', pattern: 'git commit' }] })
@@ -422,6 +422,7 @@ test('sandbox_whitelist_propose records a validated rule for the approval card',
   })
   assert.equal(outcome, 'unavailable')
   assert.equal(asked, 1)
+  assert.match(request.displayReason.en, /Command: echo ui-test/)
   assert.match(
     request.displayReason.en,
     /Proposed rule: \{"type":"prefix","pattern":"echo ui-test","description":"repeatable test"\}/,
@@ -443,15 +444,22 @@ test('sandbox_whitelist_propose rejects dangerous and non-matching rules', async
   )
 })
 
-test('appendCommandToDisplayReason preserves every locale and the audit reason', () => {
+test('appendCommandToDisplayReason only annotates when a proposal exists', () => {
+  const withoutProposal = {
+    reason: 'escalate sandbox to danger-full-access: why',
+    displayReason: { en: 'English', zh: '中文' },
+  }
+  assert.equal(appendCommandToDisplayReason(withoutProposal, { command: 'git commit -m "x"' }), false)
+  assert.deepEqual(withoutProposal.displayReason, { en: 'English', zh: '中文' })
+
   const request = {
     reason: 'escalate sandbox to danger-full-access: why',
     displayReason: { en: 'English', zh: '中文' },
   }
-  const snapshot = { command: 'git commit -m "x"' }
-  assert.equal(appendCommandToDisplayReason(request, snapshot), true)
-  assert.match(request.displayReason.en, /^English\n\nCommand: git commit -m "x"$/)
-  assert.match(request.displayReason.zh, /^中文\n\nCommand: git commit -m "x"$/)
+  const proposal = { type: 'prefix', pattern: 'git commit', description: 'why' }
+  assert.equal(appendCommandToDisplayReason(request, { command: 'git commit -m "x"' }, proposal), true)
+  assert.match(request.displayReason.en, /^English\n\nCommand: git commit -m "x"\n\nProposed rule: /)
+  assert.match(request.displayReason.zh, /^中文\n\nCommand: git commit -m "x"\n\nProposed rule: /)
   assert.equal(request.reason, 'escalate sandbox to danger-full-access: why')
 })
 
@@ -463,6 +471,12 @@ test('client card uses theme-aware surface tokens and color-scheme', async () =>
   assert.match(source, /colorScheme/)
   assert.doesNotMatch(source, /--dsw-specific-input-minor/)
   assert.doesNotMatch(source, /--dsw-alias-bg-l2/)
+})
+
+test('client card has no heuristic fallback and only selects model proposals', async () => {
+  const source = await readFile(new URL('../client.js', import.meta.url), 'utf8')
+  assert.doesNotMatch(source, /suggestPrefix|startsWithAssignment|envHint|envAssignment/)
+  assert.match(source, /proposalOf\(pendingInteraction\) !== undefined/)
 })
 
 test('parseAddPayload accepts the UI wire format and rejects malformed input', () => {
